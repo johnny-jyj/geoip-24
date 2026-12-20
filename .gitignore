@@ -1,0 +1,6 @@
+/data/
+/out/
+*.exe
+*.test
+*.out
+.DS_Store

@@ -1,0 +1,115 @@
+name: extract
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 错开 v2dat 的 0 15 * * * UTC，确保能读到当日 mosdns_rule.zip
+    - cron: "0 18 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Runner resources
+        run: |
+          df -h
+          free -h
+
+      - name: Cache downloaded inputs
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: geoip-24-data-${{ github.run_id }}
+          restore-keys: |
+            geoip-24-data-
+
+      - name: Test
+        run: go test ./...
+
+      - name: Extract IPv4 /24 attributes
+        env:
+          IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
+          MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+          ARIN_API_KEY: ${{ secrets.ARIN_API_KEY }}
+        run: |
+          echo "IPINFO_TOKEN set: $([ -n "$IPINFO_TOKEN" ] && echo yes || echo no)"
+          echo "MAXMIND_LICENSE_KEY set: $([ -n "$MAXMIND_LICENSE_KEY" ] && echo yes || echo no)"
+          go run ./cmd/extract
+          df -h
+          free -h
+
+      - name: Verify row count
+        run: |
+          python3 - <<'PY'
+          import gzip, json, sys
+          with gzip.open("out/slash24.csv.gz", "rt") as f:
+              n = sum(1 for _ in f) - 1
+          print("slash24 rows", n)
+          if n != 16777216:
+              sys.exit(f"expected 16777216 rows, got {n}")
+          summary = json.load(open("out/summary.json"))
+          if summary.get("slash24_total") != 16777216:
+              sys.exit("summary slash24_total mismatch")
+          missing = summary.get("missing_sources") or []
+          print("missing_sources", missing)
+          if summary.get("routeviews_announced", 0) <= 0:
+              sys.exit("routeviews_announced is 0")
+          if summary.get("ripe_ris_announced", 0) <= 0:
+              sys.exit("ripe_ris_announced is 0")
+          PY
+
+      - name: Write Actions summary
+        if: always()
+        run: |
+          {
+            echo "## geoip-24 extract"
+            if [ -f out/summary.json ]; then
+              python3 - <<'PY'
+          import json
+          s=json.load(open("out/summary.json"))
+          print(f"- generated_at: {s.get('generated_at')}")
+          print(f"- slash24_total: {s.get('slash24_total')}")
+          print(f"- reserved: {s.get('reserved')}")
+          print(f"- allocated: {s.get('allocated')}")
+          print(f"- bgp_announced: {s.get('bgp_announced')}")
+          print(f"- geofeed_cc_present: {s.get('geofeed_cc_present')}")
+          print(f"- inetnum_cc != delegated_cc: {s.get('inetnum_cc_ne_delegated_cc')}")
+          print(f"- inetnum_cc != parent_cc: {s.get('inetnum_cc_ne_parent_cc')}")
+          print(f"- geofeed_cc != inetnum_cc: {s.get('geofeed_cc_ne_inetnum_cc')}")
+          miss=s.get("missing_sources") or []
+          if miss:
+              print("- **missing sources:** " + ", ".join(miss))
+          else:
+              print("- missing sources: none")
+          if "ipinfo" in miss:
+              print("- IPInfo Lite 未下载：检查仓库 Secrets 里的 `IPINFO_TOKEN`")
+          if "geolite2" in miss:
+              print("- GeoLite2 未下载：检查仓库 Secrets 里的 `MAXMIND_LICENSE_KEY`")
+          PY
+            else
+              echo "summary.json missing"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geoip-24-slash24
+          path: |
+            out/slash24.csv.gz
+            out/summary.json
+            out/manifest.json
+            out/samples_check.csv
+            out/rpsl_parse_stats.json
+          if-no-files-found: warn
