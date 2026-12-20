@@ -265,19 +265,23 @@ func Run(opt Options) error {
 		}
 	}
 	maxmindKey := strings.TrimSpace(os.Getenv("MAXMIND_LICENSE_KEY"))
-	var geoliteRes fetch.Result
-	if maxmindKey == "" {
-		geoliteRes = fetch.Result{Name: "GeoLite2-Country-CSV.zip", Error: "MAXMIND_LICENSE_KEY missing"}
-		inputs = append(inputs, geoliteRes)
-		missing = append(missing, "geolite2")
-	} else {
-		geoliteRes = client.Get("GeoLite2-Country-CSV.zip", []string{
+	geoliteURLs := []string{
+		"https://raw.githubusercontent.com/Loyalsoldier/geoip/release/GeoLite2-Country-CSV.zip",
+		"https://cdn.jsdelivr.net/gh/Loyalsoldier/geoip@release/GeoLite2-Country-CSV.zip",
+		"https://fastly.jsdelivr.net/gh/Loyalsoldier/geoip@release/GeoLite2-Country-CSV.zip",
+	}
+	if maxmindKey != "" {
+		geoliteURLs = append([]string{
 			"https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-Country-CSV&license_key=" + maxmindKey + "&suffix=zip",
-		}, false)
-		inputs = append(inputs, geoliteRes)
-		if !geoliteRes.OK {
-			missing = append(missing, "geolite2")
-		}
+		}, geoliteURLs...)
+	}
+	fmt.Fprintln(os.Stderr, "download GeoLite2-Country-CSV.zip")
+	geoliteRes := client.Get("GeoLite2-Country-CSV.zip", geoliteURLs, false)
+	inputs = append(inputs, geoliteRes)
+	if !geoliteRes.OK {
+		missing = append(missing, "geolite2")
+	} else if maxmindKey == "" || geoliteRes.Mirror {
+		fmt.Fprintln(os.Stderr, "  using Loyalsoldier GeoLite2-Country-CSV.zip mirror")
 	}
 
 	fmt.Fprintln(os.Stderr, "parse delegated")

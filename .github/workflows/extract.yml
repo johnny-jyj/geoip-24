@@ -94,7 +94,7 @@ jobs:
           if "ipinfo" in miss:
               print("- IPInfo Lite 未下载：检查仓库 Secrets 里的 `IPINFO_TOKEN`")
           if "geolite2" in miss:
-              print("- GeoLite2 未下载：检查仓库 Secrets 里的 `MAXMIND_LICENSE_KEY`")
+              print("- GeoLite2 未下载：官方库和 Loyalsoldier 镜像都失败")
           PY
             else
               echo "summary.json missing"

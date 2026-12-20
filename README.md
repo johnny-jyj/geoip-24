@@ -19,17 +19,15 @@ IPv4 全量 `/24` 属性抽取。当前阶段只把各源数据抽成一张表�
 ```bash
 go test ./...
 export IPINFO_TOKEN=...          # 可选；缺失时 ipinfo 列记 source_missing
-export MAXMIND_LICENSE_KEY=...   # 可选；缺失时 geolite2 列记 source_missing
+export MAXMIND_LICENSE_KEY=...   # 可选；缺失时改用 Loyalsoldier 再分发的 GeoLite2 CSV
 export ARIN_API_KEY=...          # 可选；有则额外读取 ARIN bulk whois nets
 go run ./cmd/extract
 ```
 
-IPInfo Lite 和 MaxMind GeoLite2 都要自己注册，本仓库不带 token / license key。没配时任务继续，对应列记 `source_missing`。IP2Location LITE 和 DB-IP Country Lite 不需要 key。
+IPInfo Lite 要自己注册 token。没配时任务继续，ipinfo 列记 `source_missing`。IP2Location LITE 和 DB-IP Country Lite 不需要 key。
 
 - IPInfo：打开 https://ipinfo.io/signup 注册，在后台拿到 token，本地 `export IPINFO_TOKEN=...`，GitHub 仓库 Settings → Secrets and variables → Actions 里新增 `IPINFO_TOKEN`
-- MaxMind GeoLite2：打开 https://www.maxmind.com/en/geolite2/signup 注册，在账户里生成 license key，本地 `export MAXMIND_LICENSE_KEY=...`，GitHub Actions 新增 `MAXMIND_LICENSE_KEY`
-
-Loyalsoldier/geoip 发布的 `Country.mmdb` 不是原始 MaxMind，它把中国换成了 china-operator-ip。它的 `release` 分支确实放了 `GeoLite2-Country-CSV.zip`，但那是第三方再分发。当前抽取仍然优先走 MaxMind 官方下载；没 key 时先空着 GeoLite2 列，不影响 IP2Location 和 DB-IP。
+- MaxMind GeoLite2：有 `MAXMIND_LICENSE_KEY` 时先走官方下载；没 key 或官方失败时，改用 Loyalsoldier/geoip `release` 分支上的原始 `GeoLite2-Country-CSV.zip`。不用它加工过的 `Country.mmdb`。
 
 下载缓存在 `data/`，结果在 `out/`。
 
@@ -43,7 +41,7 @@ Loyalsoldier/geoip 发布的 `Country.mmdb` 不是原始 MaxMind，它把中国�
 | Secret | 用途 | 缺失时 |
 |---|---|---|
 | `IPINFO_TOKEN` | IPInfo Lite | 任务继续，该列 `source_missing` |
-| `MAXMIND_LICENSE_KEY` | GeoLite2 Country CSV | 同上 |
+| `MAXMIND_LICENSE_KEY` | GeoLite2 Country CSV 官方下载 | 改用 Loyalsoldier 再分发的原始 GeoLite2 CSV；两边都失败才记 `source_missing` |
 | `ARIN_API_KEY` | ARIN bulk whois nets | 任务继续，ARIN 登记改用公开 IRR dump `arin.db.gz` |
 
 BGP 输入：
