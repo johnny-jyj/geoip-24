@@ -109,7 +109,11 @@ func Run(opt Options) error {
 		return err
 	}
 
-	if _, err := must("delegated-apnic", []string{"https://ftp.apnic.net/stats/apnic/delegated-apnic-extended-latest"}); err != nil {
+	if _, err := must("delegated-apnic", []string{
+		"https://ftp.apnic.net/stats/apnic/delegated-apnic-extended-latest",
+		"https://ftp.ripe.net/pub/stats/apnic/delegated-apnic-extended-latest",
+		"https://ftp.iana.org/pub/mirror/rirstats/apnic/delegated-apnic-extended-latest",
+	}); err != nil {
 		return err
 	}
 	if _, err := must("delegated-ripe", []string{
@@ -120,13 +124,31 @@ func Run(opt Options) error {
 	}); err != nil {
 		return err
 	}
-	if _, err := must("delegated-arin", []string{"https://ftp.arin.net/pub/stats/arin/delegated-arin-extended-latest"}); err != nil {
+	if _, err := must("delegated-arin", []string{
+		"https://ftp.arin.net/pub/stats/arin/delegated-arin-extended-latest",
+		"https://ftp.ripe.net/pub/stats/arin/delegated-arin-extended-latest",
+		"https://ftp.apnic.net/stats/arin/delegated-arin-extended-latest",
+		"https://ftp.iana.org/pub/mirror/rirstats/arin/delegated-arin-extended-latest",
+	}); err != nil {
 		return err
 	}
-	if _, err := must("delegated-lacnic", []string{"https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-extended-latest"}); err != nil {
+	if _, err := must("delegated-lacnic", []string{
+		"https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-extended-latest",
+		"https://ftp.ripe.net/pub/stats/lacnic/delegated-lacnic-extended-latest",
+		"https://ftp.apnic.net/stats/lacnic/delegated-lacnic-extended-latest",
+		"https://ftp.iana.org/pub/mirror/rirstats/lacnic/delegated-lacnic-extended-latest",
+	}); err != nil {
 		return err
 	}
-	if _, err := must("delegated-afrinic", []string{"https://ftp.afrinic.net/pub/stats/afrinic/delegated-afrinic-extended-latest"}); err != nil {
+	if _, err := must("delegated-afrinic", []string{
+		"https://ftp.afrinic.net/pub/stats/afrinic/delegated-afrinic-extended-latest",
+		"https://ftp.ripe.net/pub/stats/afrinic/delegated-afrinic-extended-latest",
+		"https://ftp.iana.org/pub/mirror/rirstats/afrinic/delegated-afrinic-extended-latest",
+		"https://ftp.lacnic.net/pub/stats/afrinic/delegated-afrinic-extended-latest",
+		"https://ftp.apnic.net/stats/afrinic/delegated-afrinic-extended-latest",
+		"https://mirror.nju.edu.cn/afrinic/pub/stats/afrinic/delegated-afrinic-extended-latest",
+		"http://ftp.afrinic.net/pub/stats/afrinic/delegated-afrinic-extended-latest",
+	}); err != nil {
 		return err
 	}
 
@@ -145,6 +167,9 @@ func Run(opt Options) error {
 	if _, err := must("afrinic.db.gz", []string{
 		"https://ftp.afrinic.net/pub/dbase/afrinic.db.gz",
 		"https://ftp.afrinic.net/pub/pub/dbase/afrinic.db.gz",
+		"https://ftp.afrinic.net/dbase/afrinic.db.gz",
+		"http://ftp.afrinic.net/pub/dbase/afrinic.db.gz",
+		"https://mirror.nju.edu.cn/afrinic/pub/dbase/afrinic.db.gz",
 	}); err != nil {
 		return err
 	}

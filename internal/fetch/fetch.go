@@ -46,7 +46,7 @@ func New(dataDir, ua string) *Client {
 					Timeout:   30 * time.Second,
 					KeepAlive: 30 * time.Second,
 				}).DialContext,
-				TLSHandshakeTimeout:   20 * time.Second,
+				TLSHandshakeTimeout:   45 * time.Second,
 				ResponseHeaderTimeout: 60 * time.Second,
 				IdleConnTimeout:       90 * time.Second,
 			},
@@ -77,6 +77,9 @@ func (c *Client) Get(name string, urls []string, required bool) Result {
 		for attempt := 1; attempt <= 3; attempt++ {
 			last = c.download(u, dest)
 			if last == nil {
+				break
+			}
+			if isTimeoutErr(last) {
 				break
 			}
 			time.Sleep(time.Duration(attempt) * 3 * time.Second)
@@ -286,6 +289,17 @@ func copyFile(src, dst string) error {
 
 func FileSHA256(path string) (string, int64, error) {
 	return fileSHA256(path)
+}
+
+func isTimeoutErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	return strings.Contains(s, "tls handshake timeout") ||
+		strings.Contains(s, "i/o timeout") ||
+		strings.Contains(s, "client.timeout") ||
+		strings.Contains(s, "connection timed out")
 }
 
 func VerifyArchive(path string) error {
