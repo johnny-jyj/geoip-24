@@ -17,9 +17,15 @@ const (
 	typeTableDump   = 12
 	typeTableDumpV2 = 13
 
-	subtypePeerIndexTable   = 1
-	subtypeRIBIPv4Unicast   = 2
-	subtypeRIBIPv4Multicast = 4
+	subtypePeerIndexTable          = 1
+	subtypeRIBIPv4Unicast          = 2
+	subtypeRIBIPv4Multicast        = 3
+	subtypeRIBIPv6Unicast          = 4
+	subtypeRIBIPv6Multicast        = 5
+	subtypeRIBIPv4UnicastAddPath   = 8
+	subtypeRIBIPv4MulticastAddPath = 9
+	subtypeRIBIPv6UnicastAddPath   = 10
+	subtypeRIBIPv6MulticastAddPath = 11
 
 	attrASPath  = 2
 	attrAS4Path = 17
@@ -110,8 +116,12 @@ func parseRIB(r io.Reader, tab *bgp.Table) (Stats, error) {
 				}
 				continue
 			}
-			if subtype == subtypeRIBIPv4Unicast || subtype == subtypeRIBIPv4Multicast {
-				n, err := parseRIBIPv4V2(body, tab)
+			if subtype == subtypeRIBIPv6Unicast || subtype == subtypeRIBIPv6Multicast || subtype == subtypeRIBIPv6UnicastAddPath || subtype == subtypeRIBIPv6MulticastAddPath {
+				continue
+			}
+			addPath := subtype == subtypeRIBIPv4UnicastAddPath || subtype == subtypeRIBIPv4MulticastAddPath
+			if subtype == subtypeRIBIPv4Unicast || subtype == subtypeRIBIPv4Multicast || addPath {
+				n, err := parseRIBIPv4V2(body, tab, addPath)
 				if err != nil {
 					stats.ParseErrors++
 					continue
@@ -168,11 +178,14 @@ func peerASNWidth(body []byte) int {
 	return width
 }
 
-func parseRIBIPv4V2(body []byte, tab *bgp.Table) (int, error) {
+func parseRIBIPv4V2(body []byte, tab *bgp.Table, addPath bool) (int, error) {
 	if len(body) < 8 {
 		return 0, fmt.Errorf("short RIB_IPV4")
 	}
 	plen := int(body[4])
+	if plen > 32 {
+		return 0, fmt.Errorf("invalid IPv4 prefix length %d", plen)
+	}
 	nbytes := (plen + 7) / 8
 	off := 5
 	if off+nbytes+2 > len(body) {
@@ -182,16 +195,28 @@ func parseRIBIPv4V2(body []byte, tab *bgp.Table) (int, error) {
 	for i := 0; i < nbytes; i++ {
 		addr |= uint32(body[off+i]) << (24 - 8*i)
 	}
+	if plen == 0 {
+		addr = 0
+	} else if plen < 32 {
+		addr &= ^uint32(0) << (32 - plen)
+	}
 	off += nbytes
 	entries := int(binary.BigEndian.Uint16(body[off : off+2]))
 	off += 2
 	pfx := ipv4.Format(addr) + "/" + itoa(plen)
 	added := 0
+	entryHdr := 8
+	if addPath {
+		entryHdr = 12
+	}
 	for i := 0; i < entries; i++ {
-		if off+8 > len(body) {
+		if off+entryHdr > len(body) {
 			return added, fmt.Errorf("short RIB entry")
 		}
 		off += 2 // peer index
+		if addPath {
+			off += 4 // path identifier
+		}
 		off += 4 // originated time
 		attrLen := int(binary.BigEndian.Uint16(body[off : off+2]))
 		off += 2
