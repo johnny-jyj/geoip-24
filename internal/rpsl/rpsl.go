@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/johnny-jyj/geoip-24/internal/ipv4"
+	"github.com/johnny-jyj/geoip-24/internal/textenc"
 )
 
 var urlRE = regexp.MustCompile(`https?://[^\s,;]+`)
@@ -93,7 +94,7 @@ func ParseInetnumsStats(r io.Reader, defaultRIR string) ([]Inetnum, ParseStats, 
 		stats.Inetnums++
 	}
 	for sc.Scan() {
-		line := sc.Text()
+		line := textenc.ToUTF8(sc.Text())
 		if strings.HasPrefix(line, "%") || strings.HasPrefix(line, "#") {
 			continue
 		}

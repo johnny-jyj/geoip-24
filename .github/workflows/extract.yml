@@ -52,8 +52,15 @@ jobs:
         run: |
           python3 - <<'PY'
           import gzip, json, sys
-          with gzip.open("out/slash24.csv.gz", "rt") as f:
-              n = sum(1 for _ in f) - 1
+          n = 0
+          with gzip.open("out/slash24.csv.gz", "rb") as f:
+              for i, line in enumerate(f, 1):
+                  try:
+                      line.decode("utf-8")
+                  except UnicodeDecodeError as e:
+                      sys.exit(f"slash24.csv.gz line {i} is not utf-8: {e}")
+                  n += 1
+          n -= 1
           print("slash24 rows", n)
           if n != 16777216:
               sys.exit(f"expected 16777216 rows, got {n}")

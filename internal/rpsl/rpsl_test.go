@@ -3,6 +3,7 @@ package rpsl
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestParseInetnumAndGeofeed(t *testing.T) {
@@ -49,6 +50,27 @@ source:         AFRINIC
 	}
 	if len(recs) != 0 {
 		t.Fatalf("placeholder should be skipped, got %d", len(recs))
+	}
+}
+
+func TestParseLatin1Descr(t *testing.T) {
+	dump := "inetnum:        192.0.2.0 - 192.0.2.255\n" +
+		"netname:        LATIN1-NET\n" +
+		"descr:          Wienerbergstra\xdfe 11\n" +
+		"country:        AT\n" +
+		"source:         RIPE\n"
+	recs, err := ParseInetnums(strings.NewReader(dump), "ripe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recs) != 1 {
+		t.Fatalf("got %d", len(recs))
+	}
+	if !utf8.ValidString(recs[0].Descr) {
+		t.Fatalf("descr not utf-8: %q", recs[0].Descr)
+	}
+	if recs[0].Descr != "Wienerbergstraße 11" {
+		t.Fatalf("descr %q", recs[0].Descr)
 	}
 }
 

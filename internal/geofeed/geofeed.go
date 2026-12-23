@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/johnny-jyj/geoip-24/internal/ipv4"
+	"github.com/johnny-jyj/geoip-24/internal/textenc"
 )
 
 type Hit struct {
@@ -64,7 +65,7 @@ func ParseFeed(r io.Reader, url string) ([]Hit, error) {
 	for {
 		line, err := br.ReadString('\n')
 		if len(line) > 0 {
-			line = strings.TrimSpace(line)
+			line = strings.TrimSpace(textenc.ToUTF8(line))
 			if line != "" && !strings.HasPrefix(line, "#") {
 				rec, perr := csv.NewReader(strings.NewReader(line)).Read()
 				if perr != nil || len(rec) < 2 {

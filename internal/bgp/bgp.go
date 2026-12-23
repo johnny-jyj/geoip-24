@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/johnny-jyj/geoip-24/internal/ipv4"
+	"github.com/johnny-jyj/geoip-24/internal/textenc"
 )
 
 type Entry struct {
@@ -188,13 +189,13 @@ func (t *Table) LoadASNs(path string) error {
 		}
 		info := ASNInfo{}
 		if i, ok := col["name"]; ok && i < len(rec) {
-			info.Name = rec[i]
+			info.Name = textenc.ToUTF8(rec[i])
 		}
 		if i, ok := col["class"]; ok && i < len(rec) {
-			info.Class = rec[i]
+			info.Class = textenc.ToUTF8(rec[i])
 		}
 		if i, ok := col["cc"]; ok && i < len(rec) {
-			info.CC = rec[i]
+			info.CC = textenc.ToUTF8(rec[i])
 		}
 		t.asns[uint32(asn64)] = info
 	}

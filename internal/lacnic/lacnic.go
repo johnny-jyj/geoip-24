@@ -8,6 +8,7 @@ import (
 
 	"github.com/johnny-jyj/geoip-24/internal/ipv4"
 	"github.com/johnny-jyj/geoip-24/internal/rpsl"
+	"github.com/johnny-jyj/geoip-24/internal/textenc"
 )
 
 // LoadCSV reads LACNIC's public assignment CSV, including reallocations.
@@ -22,7 +23,7 @@ func LoadCSV(path string) ([]rpsl.Inetnum, error) {
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
+		line := strings.TrimSpace(textenc.ToUTF8(sc.Text()))
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}

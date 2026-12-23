@@ -28,6 +28,7 @@ import (
 	"github.com/johnny-jyj/geoip-24/internal/mrt"
 	"github.com/johnny-jyj/geoip-24/internal/prefixset"
 	"github.com/johnny-jyj/geoip-24/internal/rpsl"
+	"github.com/johnny-jyj/geoip-24/internal/textenc"
 )
 
 type Options struct {
@@ -153,8 +154,8 @@ func Run(opt Options) error {
 	}
 
 	if _, err := must("ripe.db.inetnum.gz", []string{
-		"https://ftp.ripe.net/ripe/dbase/split/ripe.db.inetnum.gz",
 		"https://ftp.ripe.net/ripe/dbase/split/ripe.db.inetnum.utf8.gz",
+		"https://ftp.ripe.net/ripe/dbase/split/ripe.db.inetnum.gz",
 	}); err != nil {
 		return err
 	}
@@ -817,11 +818,11 @@ func writeTable(path string, header []string, rowFn func(uint32) []string) error
 		return err
 	}
 	w := csv.NewWriter(gz)
-	if err := w.Write(header); err != nil {
+	if err := w.Write(textenc.Fields(header)); err != nil {
 		return err
 	}
 	for i := 0; i < ipv4.Slash24Count; i++ {
-		if err := w.Write(rowFn(uint32(i))); err != nil {
+		if err := w.Write(textenc.Fields(rowFn(uint32(i)))); err != nil {
 			return err
 		}
 		if i > 0 && i%1000000 == 0 {
@@ -896,7 +897,7 @@ func writeSamples(csvGz, outPath string, header []string) error {
 			continue
 		}
 		if _, ok := want[rec[0]]; ok {
-			if err := w.Write(rec); err != nil {
+			if err := w.Write(textenc.Fields(rec)); err != nil {
 				return err
 			}
 			found++
