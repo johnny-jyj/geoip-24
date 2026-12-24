@@ -38,6 +38,14 @@ IPInfo Lite 要自己注册 token。没配时任务继续，ipinfo 列记 `sourc
 - `workflow_dispatch`
 - 每日 `0 18 * * *` UTC
 
+成功后把产物发到 GitHub Release，方便直接下载。算法未定之前，Release 里只有属性表，没有最终国家库。
+
+- 当日：`https://github.com/johnny-jyj/geoip-24/releases/latest`
+- 全量表：`https://github.com/johnny-jyj/geoip-24/releases/latest/download/slash24.csv.gz`
+- 固定入口：`https://github.com/johnny-jyj/geoip-24/releases/download/extract-latest/slash24.csv.gz`
+
+同一次运行仍会上传 Actions artifact，但日常下载用 Release。
+
 | Secret | 用途 | 缺失时 |
 |---|---|---|
 | `IPINFO_TOKEN` | IPInfo Lite | 任务继续，该列 `source_missing` |

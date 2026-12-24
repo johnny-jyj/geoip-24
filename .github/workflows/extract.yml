@@ -120,3 +120,70 @@ jobs:
             out/samples_check.csv
             out/rpsl_parse_stats.json
           if-no-files-found: warn
+
+      - name: Publish GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DATE="$(TZ=Asia/Shanghai date +%Y_%m_%d)"
+          TAG="extract-${DATE}"
+          TITLE="geoip-24 extract ${DATE}"
+          NOTES_FILE="$(mktemp)"
+          python3 - <<'PY' > "$NOTES_FILE"
+          import json, os
+          s = json.load(open("out/summary.json"))
+          run_id = os.environ.get("GITHUB_RUN_ID", "")
+          sha = os.environ.get("GITHUB_SHA", "")[:7]
+          print("IPv4 `/24` 属性抽取结果。当前阶段只发布属性表，不定算法，不产出最终国家库。")
+          print()
+          print(f"- run: https://github.com/{os.environ.get('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
+          print(f"- commit: `{sha}`")
+          print(f"- generated_at: {s.get('generated_at')}")
+          print(f"- slash24_total: {s.get('slash24_total')}")
+          print(f"- reserved: {s.get('reserved')}")
+          print(f"- allocated: {s.get('allocated')}")
+          print(f"- bgp_announced: {s.get('bgp_announced')}")
+          print(f"- routeviews_announced: {s.get('routeviews_announced')}")
+          print(f"- ripe_ris_announced: {s.get('ripe_ris_announced')}")
+          print(f"- geofeed_cc_present: {s.get('geofeed_cc_present')}")
+          print(f"- inetnum_cc != delegated_cc: {s.get('inetnum_cc_ne_delegated_cc')}")
+          print(f"- inetnum_cc != parent_cc: {s.get('inetnum_cc_ne_parent_cc')}")
+          print(f"- geofeed_cc != inetnum_cc: {s.get('geofeed_cc_ne_inetnum_cc')}")
+          miss = s.get("missing_sources") or []
+          print("- missing_sources: " + (", ".join(miss) if miss else "none"))
+          print()
+          print("附件：")
+          print("- `slash24.csv.gz` 全量属性表")
+          print("- `samples_check.csv` 固定样本")
+          print("- `summary.json` 抽取统计")
+          print("- `manifest.json` 输入清单")
+          print("- `rpsl_parse_stats.json` WHOIS 解析计数")
+          PY
+          ASSETS=(
+            out/slash24.csv.gz
+            out/summary.json
+            out/manifest.json
+            out/samples_check.csv
+            out/rpsl_parse_stats.json
+          )
+          for f in "${ASSETS[@]}"; do
+            test -f "$f"
+          done
+          # 固定入口做成 prerelease，避免抢走 GitHub 的 latest
+          if gh release view extract-latest >/dev/null 2>&1; then
+            gh release upload extract-latest "${ASSETS[@]}" --clobber
+            gh release edit extract-latest --title "geoip-24 extract latest" --notes-file "$NOTES_FILE" --prerelease
+          else
+            gh release create extract-latest "${ASSETS[@]}" --target "${GITHUB_SHA}" --title "geoip-24 extract latest" --notes-file "$NOTES_FILE" --prerelease
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE" --latest
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --target "${GITHUB_SHA}" --title "$TITLE" --notes-file "$NOTES_FILE" --latest
+          fi
+          echo "dated release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          echo "latest files: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/slash24.csv.gz"
+          echo "stable files: https://github.com/${GITHUB_REPOSITORY}/releases/download/extract-latest/slash24.csv.gz"
